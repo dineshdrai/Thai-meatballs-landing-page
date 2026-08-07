@@ -1,0 +1,7 @@
+import { z } from "zod";
+import { getProductTotal, product } from "./product";
+
+export const orderSchema = z.object({ customerName: z.string().trim().min(2, "Please enter your full name."), phone: z.string().trim().min(7, "Please enter a valid phone number.").max(20), email: z.string().trim().email("Please enter a valid email address."), location: z.string().trim().min(5, "Please share your exact location."), productName: z.literal(product.name), quantity: z.number().int().min(1).max(50), pricePerPiece: z.number().positive(), totalPrice: z.number().positive() }).superRefine((data, ctx) => { if (data.pricePerPiece !== product.unitPrice) ctx.addIssue({ code: "custom", message: "Invalid price." }); if (data.totalPrice !== getProductTotal(data.quantity)) ctx.addIssue({ code: "custom", message: "Invalid order total." }); });
+export type OrderInput = z.infer<typeof orderSchema>;
+export type Order = OrderInput & { orderId: string; dateTime: string; paymentMethod: "Cash On Delivery"; orderStatus: "New Order"; notes: string };
+export function newOrder(data: OrderInput): Order { return { ...data, orderId: `TG-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`, dateTime: new Date().toLocaleString("en-NP", { timeZone: "Asia/Kathmandu", dateStyle: "medium", timeStyle: "short" }), paymentMethod: "Cash On Delivery", orderStatus: "New Order", notes: "" }; }
